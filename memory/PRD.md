@@ -75,3 +75,6 @@ Add a "Trip Sharing" feature — generate a shareable link/QR of a completed GPS
 - River detail renders instantly from the bundled data (`getBundledRiver`); only the flow box shows a spinner while live flow loads.
 - Live flow migrated from legacy `waterservices.usgs.gov/nwis/iv` to `api.waterdata.usgs.gov/ogcapi/v0/collections/latest-continuous` (in `offlineCache.ts`). Multi-gauge summing (Main Salmon) preserved. USGS API migration backlog item is DONE for river cards.
 - Attribution + privacy policy text updated to the new USGS domain.
+
+## Terms acceptance gate relaxed
+- First-launch Terms modal: checkbox can be ticked immediately; opening the ToS/Privacy dropdowns and scrolling to the bottom is no longer required (owner request). Hint text removed.

@@ -40,40 +40,19 @@ export default function TermsAcceptanceModal({ visible, onAccept }: Props) {
   const [checked, setChecked] = useState(false);
   const [tosOpen, setTosOpen] = useState(false);
   const [privOpen, setPrivOpen] = useState(false);
-  // Proper clickwrap requirement (legal best practice): user can only
-  // tick the "I have read" box AFTER they have opened BOTH dropdowns
-  // AND scrolled to the bottom of the document area.
-  const [scrolledToBottom, setScrolledToBottom] = useState(false);
   const insets = useSafeAreaInsets();
 
   const toggleTos = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setTosOpen((v) => !v);
-    // Once a dropdown is opened, the user could now meaningfully scroll
-    // through new content — reset the scroll-to-bottom credit so they
-    // must re-prove they reached the new bottom.
-    setScrolledToBottom(false);
   };
   const togglePriv = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setPrivOpen((v) => !v);
-    setScrolledToBottom(false);
   };
 
-  const handleScroll = (e: any) => {
-    const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
-    if (
-      layoutMeasurement.height + contentOffset.y >=
-      contentSize.height - 80
-    ) {
-      if (!scrolledToBottom) setScrolledToBottom(true);
-    }
-  };
-
-  // User must have opened BOTH dropdowns AND scrolled to bottom of the
-  // final view before they can tick the box.
-  const readGateSatisfied = tosOpen && privOpen && scrolledToBottom;
-  const canAccept = checked && readGateSatisfied;
+  // The checkbox can be ticked at any time; reading the dropdowns is optional.
+  const canAccept = checked;
 
   return (
     <Modal
@@ -101,8 +80,6 @@ export default function TermsAcceptanceModal({ visible, onAccept }: Props) {
           style={{ flex: 1 }}
           contentContainerStyle={styles.scrollPad}
           showsVerticalScrollIndicator={false}
-          onScroll={handleScroll}
-          scrollEventThrottle={32}
         >
           {/* Warning headline */}
           <View style={styles.warnBox}>
@@ -151,9 +128,7 @@ export default function TermsAcceptanceModal({ visible, onAccept }: Props) {
             body="By using RiverRight you accept these terms and assume full responsibility for your safety and your group's safety."
           />
 
-          {/* Separate dropdowns: Terms of Service + Privacy Policy.
-              User must open BOTH (and scroll to the bottom of the last
-              opened one) before the "I have read" checkbox unlocks. */}
+          {/* Separate dropdowns: Terms of Service + Privacy Policy. */}
           <TouchableOpacity
             testID="terms-acceptance-expand-tos"
             style={[
@@ -226,12 +201,9 @@ export default function TermsAcceptanceModal({ visible, onAccept }: Props) {
         >
           <TouchableOpacity
             testID="terms-acceptance-checkbox-row"
-            style={[styles.checkRow, !readGateSatisfied && styles.checkRowDisabled]}
-            onPress={() => {
-              if (!readGateSatisfied) return; // gate: must read first
-              setChecked((v) => !v);
-            }}
-            activeOpacity={readGateSatisfied ? 0.7 : 1}
+            style={styles.checkRow}
+            onPress={() => setChecked((v) => !v)}
+            activeOpacity={0.7}
           >
             <View style={[styles.checkbox, checked && styles.checkboxOn]}>
               {checked ? (
@@ -243,14 +215,6 @@ export default function TermsAcceptanceModal({ visible, onAccept }: Props) {
               full, and I understand that I use RiverRight at my own risk.
             </Text>
           </TouchableOpacity>
-
-          {!readGateSatisfied && (
-            <Text style={styles.readHint} testID="terms-acceptance-read-hint">
-              {!tosOpen || !privOpen
-                ? "Open BOTH the Terms of Service and Privacy Policy dropdowns above, then scroll to the bottom."
-                : "Scroll to the bottom of the document above to continue."}
-            </Text>
-          )}
 
           <TouchableOpacity
             testID="terms-acceptance-accept-btn"
@@ -448,17 +412,6 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: COLORS.border,
     marginVertical: 22,
-  },
-  checkRowDisabled: {
-    opacity: 0.4,
-  },
-  readHint: {
-    fontSize: 11.5,
-    color: COLORS.textMuted,
-    fontWeight: "700",
-    fontStyle: "italic",
-    marginBottom: 10,
-    marginTop: -2,
   },
   checkbox: {
     width: 24,
