@@ -18,6 +18,7 @@ import { COLORS, STATUS_COLORS, API } from "../../../src/theme";
 import {
   fetchRiverWithCache,
   fetchPoisWithCache,
+  getBundledRiver,
 } from "../../../src/offlineCache";
 import OfflineMapCard from "../../../src/tiles/OfflineMapCard";
 import { rapidColor } from "../../../src/rapidColors";
@@ -102,8 +103,13 @@ const KIND_ICON: Record<string, any> = {
 export default function RiverDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const [data, setData] = useState<RiverDetail | null>(null);
-  const [loading, setLoading] = useState(true);
+  // River meta is bundled in the app, so the card renders immediately;
+  // only the flow box waits on the live USGS request.
+  const [data, setData] = useState<RiverDetail | null>(() => {
+    const river = getBundledRiver(id as string);
+    return river ? ({ river, flow: null } as RiverDetail) : null;
+  });
+  const [flowLoading, setFlowLoading] = useState(true);
   const [osmPois, setOsmPois] = useState<OsmPoi[] | null>(null);
   const [osmLoading, setOsmLoading] = useState(true);
   const [osmError, setOsmError] = useState(false);
@@ -123,9 +129,9 @@ export default function RiverDetail() {
         // offline map" flow on this same screen — keeping all offline
         // capability behind the $5 paywall.
       } catch {
-        if (!cancelled) setData(null);
+        // keep whatever bundled data we already rendered
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setFlowLoading(false);
       }
     })();
     return () => {
@@ -156,15 +162,14 @@ export default function RiverDetail() {
     };
   }, [id]);
 
-  if (loading) {
-    return (
-      <SafeAreaView style={styles.safe}>
-        <ActivityIndicator color={COLORS.primary} style={{ marginTop: 60 }} />
-      </SafeAreaView>
-    );
-  }
-
   if (!data?.river) {
+    if (flowLoading) {
+      return (
+        <SafeAreaView style={styles.safe}>
+          <ActivityIndicator color={COLORS.primary} style={{ marginTop: 60 }} />
+        </SafeAreaView>
+      );
+    }
     return (
       <SafeAreaView style={styles.safe}>
         <Text style={{ textAlign: "center", marginTop: 40, color: COLORS.danger }}>River not found.</Text>
@@ -215,6 +220,12 @@ export default function RiverDetail() {
         <View style={styles.body}>
           <View style={styles.flowCard} testID="river-detail-flow-card">
             <Text style={styles.overline}>Current flow</Text>
+            {flowLoading ? (
+              <View style={styles.flowLoadingRow} testID="river-flow-loading">
+                <ActivityIndicator color={COLORS.primary} />
+                <Text style={styles.subtle}>Loading live flow…</Text>
+              </View>
+            ) : (
             <View style={styles.flowRow}>
               <View>
                 <Text style={styles.bigCfs}>
@@ -241,6 +252,7 @@ export default function RiverDetail() {
                 )}
               </TouchableOpacity>
             </View>
+            )}
             {/* Replaces the prior "Gauge height: X.XX ft" line. Showing the
                 friendly station name reinforces which gauge the CFS reading
                 came from and reads naturally on the river card. We still
@@ -255,7 +267,7 @@ export default function RiverDetail() {
             {flow?.updated_at && (
               <Text style={styles.subtle}>Updated {new Date(flow.updated_at).toLocaleString()}</Text>
             )}
-            {flow === null && (
+            {!flowLoading && flow === null && (
               <Text style={styles.subtle}>
                 Live flow unavailable — connect to network for current readings.
               </Text>
@@ -656,6 +668,13 @@ const styles = StyleSheet.create({
   },
   overline: { fontSize: 11, fontWeight: "800", letterSpacing: 2, color: COLORS.textMuted, marginBottom: 8 },
   flowRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
+  flowLoadingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 68,
+    marginBottom: 8,
+  },
   bigCfs: { fontSize: 44, fontWeight: "900", color: COLORS.textMain, letterSpacing: -2 },
   cfsUnit: { fontSize: 12, fontWeight: "800", color: COLORS.textMuted, letterSpacing: 2 },
   statusPill: {

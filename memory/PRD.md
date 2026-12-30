@@ -70,3 +70,8 @@ Add a "Trip Sharing" feature — generate a shareable link/QR of a completed GPS
 - PRODUCTION CONFIRMED (user's iPhone, published app): purchases/restore fully work; offer codes redeem at Apple but the unlock only appears after tapping Restore Purchases — offer-code transactions are NOT pushed to purchaseUpdated on return; they require AppStore.sync() to surface.
 - Fix: `markOfferCodeRedemptionStarted()` sets `_pendingOfferCodeSync` when the offer-code deep link opens; the next foreground resync automatically uses `restoreRunsWithSync()` (AppStore.sync + getAvailablePurchases — same path as the working Restore button) instead of plain restoreRuns. Seamless: redeem → return → unlock appears.
 - Versions bumped: 1.0.12 / iOS build 13 / Android versionCode 13.
+
+## River card load speed (v1.0.13, build 14)
+- River detail renders instantly from the bundled data (`getBundledRiver`); only the flow box shows a spinner while live flow loads.
+- Live flow migrated from legacy `waterservices.usgs.gov/nwis/iv` to `api.waterdata.usgs.gov/ogcapi/v0/collections/latest-continuous` (in `offlineCache.ts`). Multi-gauge summing (Main Salmon) preserved. USGS API migration backlog item is DONE for river cards.
+- Attribution + privacy policy text updated to the new USGS domain.

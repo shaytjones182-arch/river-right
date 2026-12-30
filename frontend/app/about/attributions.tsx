@@ -26,9 +26,9 @@ const DATA_SOURCES: Credit[] = [
   {
     title: "U.S. Geological Survey — Water Services",
     blurb:
-      "Real-time and historical streamflow data (discharge, gauge height) for every USGS gauge used in the app. We query the Instantaneous Values service via waterservices.usgs.gov to power our flow readouts and gauge pages.",
+      "Real-time and historical streamflow data (discharge, gauge height) for every USGS gauge used in the app. We query the USGS Water Data API (api.waterdata.usgs.gov) to power our flow readouts and gauge pages.",
     license: "U.S. Government public domain (USGS work)",
-    url: "https://waterservices.usgs.gov/",
+    url: "https://api.waterdata.usgs.gov/",
   },
   {
     title: "U.S. Geological Survey — The National Map (USGSTopo)",

@@ -62,7 +62,7 @@ export default function PrivacyPolicyContent() {
         When you view a river run, the App makes anonymous network
         requests to the public U.S. Geological Survey Water Services
         endpoint (
-        <Text style={styles.bold}>waterservices.usgs.gov</Text>) to
+        <Text style={styles.bold}>api.waterdata.usgs.gov</Text>) to
         retrieve live streamflow data. These requests contain no
         personal identifier — only the USGS gauge site you are
         viewing. USGS handles such requests under its own privacy

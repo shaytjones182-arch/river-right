@@ -162,10 +162,12 @@ async function fetchUsgsLiveFlow(siteIds: string | string[] | null | undefined):
   // budget, and try up to twice: the first attempt catches most quick
   // hiccups, and a fresh AbortController per attempt guarantees we
   // don't hold a dead connection.
+  // USGS Water Data OGC API — "latest-continuous" returns only the most
+  // recent reading per site + parameter (one small feature each).
   const url =
-    "https://waterservices.usgs.gov/nwis/iv/?format=json" +
-    `&sites=${encodeURIComponent(ids.join(","))}` +
-    "&parameterCd=00060,00065&siteStatus=active";
+    "https://api.waterdata.usgs.gov/ogcapi/v0/collections/latest-continuous/items" +
+    `?monitoring_location_id=${encodeURIComponent(ids.map((s) => `USGS-${s}`).join(","))}` +
+    "&parameter_code=00060,00065&skipGeometry=true&f=json";
   const fetchWithTimeout = async (): Promise<Response | null> => {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 8000);
@@ -187,20 +189,20 @@ async function fetchUsgsLiveFlow(siteIds: string | string[] | null | undefined):
     }
     if (!r || !r.ok) return null;
     const j = await r.json();
-    const series: any[] = j?.value?.timeSeries || [];
+    const features: any[] = j?.features || [];
     // Per-site accumulators keyed by USGS site code.
     const cfsBySite: Record<string, number> = {};
     let gaugeFt: number | null = null;
     let updatedAt: string | undefined;
-    for (const ts of series) {
-      const varCode = ts?.variable?.variableCode?.[0]?.value;
-      const siteCode = ts?.sourceInfo?.siteCode?.[0]?.value;
-      const values = ts?.values?.[0]?.value || [];
-      if (!values.length) continue;
-      const last = values[values.length - 1];
-      const raw = parseFloat(last?.value);
+    for (const f of features) {
+      const p = f?.properties;
+      const varCode = p?.parameter_code;
+      const siteCode = String(p?.monitoring_location_id || "").replace(/^USGS-/, "");
+      // `value` is null when the gauge is reporting but the reading is
+      // withheld (e.g. ice-affected in winter).
+      const raw = parseFloat(p?.value);
       const v = Number.isFinite(raw) && raw > -999998 ? raw : null;
-      const t = last?.dateTime;
+      const t = p?.time;
       if (varCode === "00060" && siteCode && v !== null) {
         cfsBySite[siteCode] = v;
         if (t) updatedAt = t;
@@ -278,6 +280,12 @@ export async function fetchRiverWithCache(
     }
   }
   return { river: bundledRiver, flow };
+}
+
+/** Bundled river meta, synchronously — lets screens render immediately
+ *  while the live flow request is still in flight. */
+export function getBundledRiver(id: string): RiverMeta | null {
+  return CURATED_BUNDLE?.runs?.[id]?.river || null;
 }
 
 /** Curated polyline. Reads from the in-bundle data — no network. */
